@@ -6,16 +6,16 @@
  * receives the factory and the section derives its PropsStore share from the
  * return type.
  */
-import { defineStore, type EngineStoreHandle } from '@deepseek-ai/dsh-client-runtime/client'
+import { defineStore, type StoreHandle } from '@deepseek-ai/dsh-client-store'
 
 /** Archive-manager viewing state persisted across surface remounts and reloads. */
-type ArchiveViewState = {
+export type ArchiveViewState = {
   /** Explicit expanded state keyed by group key; absent = collapsed. */
   groupExpansion: Record<string, boolean>
 }
 
 /** Annotation twin of the actions literal below (the export needs a declared return type). */
-type ArchiveViewActions = {
+export type ArchiveViewActions = {
   setGroupExpanded: (draft: ArchiveViewState, key: string, expanded: boolean) => void
   retainGroupKeys: (draft: ArchiveViewState, keys: readonly string[]) => void
 }
@@ -24,7 +24,7 @@ type ArchiveViewActions = {
  * Create the archive-manager viewing store handle.
  * @returns the store handle (spec + type + identity + factory in one).
  */
-export function createArchiveViewStore(): EngineStoreHandle<ArchiveViewState, ArchiveViewActions> {
+export function createArchiveViewStore(): StoreHandle<ArchiveViewState, ArchiveViewActions> {
   return defineStore({
     init: (): ArchiveViewState => ({ groupExpansion: {} }),
     persist: 'dsh.archiveManager.expanded.v1',

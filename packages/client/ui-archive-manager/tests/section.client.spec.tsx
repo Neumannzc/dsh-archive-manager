@@ -57,16 +57,17 @@ function workspaceState(items: WorkspaceView[], archivedSessionIds: SessionId[])
  * viewing store.
  * @param sessions - session list rows.
  * @param workspaces - workspace list state.
- * @returns the unarchive spy and the store instance.
+ * @returns the unarchive and openSession spies, and the store instance.
  */
 function renderSection(
   sessions: SessionSummary[],
   workspaces: WorkspaceListState,
-): { unarchive: ReturnType<typeof vi.fn>; store: ReturnType<ReturnType<typeof createArchiveViewStore>['create']> } {
+): { unarchive: ReturnType<typeof vi.fn>; openSession: ReturnType<typeof vi.fn>; store: ReturnType<ReturnType<typeof createArchiveViewStore>['create']> } {
   const sessionsStore = createSnapshotStore<SessionListState>(listState(sessions))
   const workspacesStore = createSnapshotStore<WorkspaceListState>(workspaces)
   const viewStore = createArchiveViewStore().create()
   const unarchive = vi.fn(() => Promise.resolve())
+  const openSession = vi.fn()
   // The locale seat substitutes {n} placeholders like the real TranslateNS.
   const t = (key: keyof typeof en, params?: Record<string, string | number>): string => {
     let text = en[key]
@@ -77,6 +78,7 @@ function renderSection(
   }
   const props = {
     unarchive,
+    openSession,
     useSessions: bindSnapshotSelector(sessionsStore),
     useWorkspaces: bindSnapshotSelector(workspacesStore),
     useStore: bindSnapshotSelector(viewStore),
@@ -84,7 +86,7 @@ function renderSection(
     t,
   } as unknown as ArchiveManagerSectionProps
   render(<ArchiveManagerSection {...props} />)
-  return { unarchive, store: viewStore }
+  return { unarchive, openSession, store: viewStore }
 }
 
 /** The collapsible header button of one group, found by its workspace title. */
@@ -174,5 +176,19 @@ describe('the archive-manager section', () => {
     expect(ungroupedHead.getAttribute('aria-expanded')).toBe('false')
     act(() => { fireEvent.click(ungroupedHead) })
     expect(screen.getByRole('button', { name: 'Unarchive: Stray', hidden: true })).toBeTruthy()
+  })
+
+  it('opens a session when clicking on the session row', () => {
+    const { openSession } = renderSection(
+      [summary('arch-1', 'First')],
+      workspaceState([workspace('w1', 'Alpha', [sid('arch-1')])], [sid('arch-1')]),
+    )
+
+    act(() => { fireEvent.click(groupHead('Alpha')) })
+    // Click on the session row (the li element with role="button")
+    const sessionRow = screen.getByText('First').closest('[role="button"]')
+    expect(sessionRow).toBeTruthy()
+    act(() => { fireEvent.click(sessionRow!) })
+    expect(openSession).toHaveBeenCalledWith(sid('arch-1'))
   })
 })

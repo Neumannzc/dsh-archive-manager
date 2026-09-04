@@ -35,11 +35,14 @@ const PLATFORM_MODULES = [
 
 /**
  * Externals resolved from the loader module table: the platform seed entries
- * plus the documented runtime exemption (the snapshot-store engine
- * createSnapshotStore/defineStore lives in client-runtime until its
- * promotion-time rehoming; view-store.ts imports defineStore from it).
+ * plus the documented runtime exemptions (the snapshot-store engine
+ * createSnapshotStore/defineStore lives in @deepseek-ai/dsh-client-store in
+ * 0.1.2+; view-store.ts imports defineStore from it).
  */
-const CLIENT_EXTERNALS: readonly string[] = [...PLATFORM_MODULES, '@deepseek-ai/dsh-client-runtime/client']
+const CLIENT_EXTERNALS: readonly string[] = [
+  ...PLATFORM_MODULES,
+  '@deepseek-ai/dsh-client-store',
+]
 
 const CSS_VIRTUAL_PREFIX = '\0dsh-css:'
 const CSS_VIRTUAL_SUFFIX = '.mjs'

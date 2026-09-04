@@ -26,6 +26,8 @@ import css from './ArchiveManagerSection.module.css'
 export interface ArchiveManagerSectionInjected {
   /** Remove one session from the registry-global archive set. */
   unarchive: (sessionId: SessionId) => Promise<void>
+  /** Open a session in the conversation view. */
+  openSession: (sessionId: SessionId) => void
 }
 
 /** Full component props. */
@@ -75,12 +77,13 @@ function timeLabel(updatedAt: number, now: number, t: (key: ArchiveManagerKey, p
  * @param props - group node, expanded bit, and the localized affordances.
  * @returns the group element tree.
  */
-function Group({ group, expanded, onToggle, t, unarchive }: {
+function Group({ group, expanded, onToggle, t, unarchive, openSession }: {
   group: ArchivedGroupNode
   expanded: boolean
   onToggle: () => void
   t: (key: ArchiveManagerKey, params?: Record<string, string | number>) => string
   unarchive: (sessionId: SessionId) => Promise<void>
+  openSession: (sessionId: SessionId) => void
 }): ReactNode {
   const countKey = group.sessions.length === 1 ? 'sessions.count.one' : 'sessions.count.other'
   return (
@@ -108,6 +111,7 @@ function Group({ group, expanded, onToggle, t, unarchive }: {
               session={session}
               t={t}
               unarchive={unarchive}
+              openSession={openSession}
             />
           ))}
         </ul>
@@ -120,15 +124,28 @@ function Group({ group, expanded, onToggle, t, unarchive }: {
  * One archived session row: title, relative time, and a hover-only unarchive
  * icon button matching the sidebar session row spec.
  */
-function ArchiveRow({ session, t, unarchive }: {
+function ArchiveRow({ session, t, unarchive, openSession }: {
   session: ArchivedGroupNode['sessions'][number]
   t: (key: ArchiveManagerKey, params?: Record<string, string | number>) => string
   unarchive: (sessionId: SessionId) => Promise<void>
+  openSession: (sessionId: SessionId) => void
 }): ReactNode {
   const now = Date.now()
   const label = timeLabel(session.updatedAt, now, t)
   return (
-    <li className={css.row}>
+    <li
+      className={css.row}
+      role="button"
+      tabIndex={0}
+      onClick={() => openSession(session.id)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          openSession(session.id)
+        }
+      }}
+      title={t('viewSession')}
+    >
       <span className={css.rowTitle}>{session.title}</span>
       <span className={css.time}>{label}</span>
       <span className={css.rowActions}>
@@ -137,7 +154,7 @@ function ArchiveRow({ session, t, unarchive }: {
             type="button"
             className={css.iconButton}
             aria-label={t('unarchiveAria', { name: session.title })}
-            onClick={() => { void unarchive(session.id) }}
+            onClick={(e) => { e.stopPropagation(); void unarchive(session.id) }}
           >
             <IconRefreshOutline16 />
           </button>
@@ -153,7 +170,7 @@ function ArchiveRow({ session, t, unarchive }: {
  * @returns the section, or the empty state when nothing is archived.
  */
 export function ArchiveManagerSection(props: ArchiveManagerSectionProps): ReactNode {
-  const { t, unarchive, useStore, actions } = props
+  const { t, unarchive, openSession, useStore, actions } = props
   const sessions = props.useSessions(s => s)
   const workspaces = props.useWorkspaces(s => s)
   const groups = useMemo(
@@ -188,6 +205,7 @@ export function ArchiveManagerSection(props: ArchiveManagerSectionProps): ReactN
             onToggle={() => { actions.setGroupExpanded(group.key, groupExpansion[group.key] !== true) }}
             t={t}
             unarchive={unarchive}
+            openSession={openSession}
           />
         ))}
     </div>

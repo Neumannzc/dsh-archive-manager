@@ -34,7 +34,7 @@ const NS = 'settingsArchiveManager'
  * ui-settings' apply, whose activation order relative to this one is NOT
  * constrained; the registration depends on it through `slots.inject()`.
  */
-export const inject = ['slots', 'workspaces', 'locale']
+export const inject = ['slots', 'workspaces', 'locale', 'sessions']
 
 /**
  * Register the dictionaries and the settings section once the slot
@@ -48,6 +48,7 @@ export function apply(ctx: ClientContext): void {
 
   const injected = (): ArchiveManagerSectionInjected => ({
     unarchive: async (sessionId) => { await ctx.workspaces.unarchiveSession(sessionId) },
+    openSession: (sessionId) => { ctx.sessions.open(sessionId) },
   })
 
   ctx.slots.inject('settings.section', () => ctx.slots.register({

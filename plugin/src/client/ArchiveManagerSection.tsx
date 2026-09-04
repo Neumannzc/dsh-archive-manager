@@ -11,12 +11,16 @@
 
 import { useEffect, useMemo } from 'react'
 import type { ReactNode } from 'react'
-import type { SessionId } from '@deepseek-ai/dsh-client-runtime/client'
+import type { SessionId } from '@deepseek-ai/dsh-session'
 import {
   IconFolderClose16, IconFolderOpen16, IconRefreshOutline16,
   IconTriangleRightFill14, Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
+import type { ComposedProps } from '@deepseek-ai/dsh-client-ui-slots'
+// Type-only: pulls the standard props merges (useSessions / useWorkspaces
+// on GlobalStandardProps).
+import type {} from '@deepseek-ai/dsh-client-ui-session/client'
+import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type { createArchiveViewStore } from './view-store.ts'
 import { deriveArchivedGroups, relativeTime, UNGROUPED_KEY, type ArchivedGroupNode } from './derive.ts'
 import type { ArchiveManagerKey } from './locales.ts'
@@ -29,11 +33,15 @@ export interface ArchiveManagerSectionInjected {
 }
 
 /** Full component props. */
-export type ArchiveManagerSectionProps =
-  PropsRuntime<'settings.section'>
-  & PropsLocale<'settingsArchiveManager'>
-  & PropsStore<ReturnType<typeof createArchiveViewStore>>
-  & InjectFace<ArchiveManagerSectionInjected>
+export type ArchiveManagerSectionProps = ComposedProps<
+  'settings.section',
+  string,
+  never,
+  ReturnType<typeof createArchiveViewStore>,
+  ArchiveManagerSectionInjected,
+  never,
+  'settingsArchiveManager'
+>
 
 /** Localized compact relative time label. */
 function timeLabel(updatedAt: number, now: number, t: (key: ArchiveManagerKey, params?: Record<string, string | number>) => string): string {

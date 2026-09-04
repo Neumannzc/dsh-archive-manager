@@ -11,7 +11,12 @@
  * back upstream), so the plugin's own node half owns the capability. Export
  * discipline: packages/client/AGENTS.md.
  */
-import type { ClientContext } from '@deepseek-ai/dsh-client-runtime/client'
+import type { Context } from '@deepseek-ai/cordis'
+import type { BakedActions } from '@deepseek-ai/dsh-client-store'
+// Type-only: pulls the slot registry's Context merge (ctx.slots, ctx.slots.inject).
+import type {} from '@deepseek-ai/dsh-client-ui-slots'
+// Type-only: pulls the renderer's Context merge that registers ctx.slots.
+import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 // Type-only: pulls the locale plugin's Context merge (ctx.locale).
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 // Type-only: pulls the settings shell's SlotMap merge (the 'settings.section' entry).
@@ -20,6 +25,7 @@ import { ArchiveManagerSection } from './ArchiveManagerSection.tsx'
 import type { ArchiveManagerSectionInjected } from './ArchiveManagerSection.tsx'
 import { en, zh, type ArchiveManagerKey } from './locales.ts'
 import { createArchiveViewStore } from './view-store.ts'
+import type { ArchiveViewActions, ArchiveViewState } from './view-store.ts'
 
 export type { ArchiveManagerSectionInjected, ArchiveManagerSectionProps } from './ArchiveManagerSection.tsx'
 export type { ArchiveManagerKey } from './locales.ts'
@@ -51,10 +57,17 @@ export const inject = ['slots', 'locale']
  * re-registering.
  * @param ctx - client root context.
  */
-export function apply(ctx: ClientContext): void {
-  ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'dsh-ui-archive-manager: dictionaries')
+export function apply(ctx: Context): void {
+  ctx.effect(() => {
+    const offZh = ctx.locale.register(NS, 'zh', zh)
+    const offEn = ctx.locale.register(NS, 'en', en)
+    return () => { offZh(); offEn() }
+  }, 'dsh-ui-archive-manager: dictionaries')
 
-  const injected = (): ArchiveManagerSectionInjected => ({
+  // For root scope + a StoreDecl the inject factory receives one arg: the
+  // baked action set. The unarchive capability does not touch it (it posts
+  // to the host HTTP route), so we ignore the parameter.
+  const injected = (_actions: BakedActions<ArchiveViewState, ArchiveViewActions>): ArchiveManagerSectionInjected => ({
     unarchive: async (sessionId) => {
       const response = await fetch(UNARCHIVE_ROUTE, {
         method: 'POST',

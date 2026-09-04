@@ -6,9 +6,9 @@
  * tree — blank placeholders and subagent children are never top-level rows —
  * keeps the archived view looking like the unarchived one.
  */
-import type {
-  SessionId, SessionListState, SessionSummary, WorkspaceView,
-} from '@deepseek-ai/dsh-client-runtime/client'
+import type { SessionId } from '@deepseek-ai/dsh-session'
+import type { SessionListState, SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
+import type { WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller'
 
 /** Group key for archived sessions outside every Workspace. */
 export const UNGROUPED_KEY = ''

@@ -150,6 +150,12 @@
   background: var(--dsw-alias-interactive-bg-hover);
 }
 
+.row:focus-visible {
+  outline: 2px solid var(--dsw-alias-focus-ring);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
 .rowTitle {
   flex: 1;
   min-width: 0;
